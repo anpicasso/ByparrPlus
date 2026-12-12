@@ -26,6 +26,7 @@ from src.models import (
 from src.utils import (
     BrowserDepClass,
     TimeoutTimer,
+    expired_ms,
     get_browser,
     logger,
     remaining_ms,
@@ -172,16 +173,15 @@ async def read_item(request: LinkRequest, dep: BrowserDep) -> LinkResponse:
     try:
         wait_expr = request.wait_for or (TURNSTILE_WAIT if request.evaluate else None)
         if wait_expr:
-            budget = remaining_ms(timer)
-            if budget <= 0:
+            if expired_ms(timer):
                 raise TimeoutError()
-            await dep.page.wait_for_function(wait_expr, timeout=budget)
+            await dep.page.wait_for_function(wait_expr, timeout=remaining_ms(timer))
         evaluated = None
         if request.evaluate:
             # Enforce the caller's deadline ourselves: no grace evaluation once
             # it is spent (the dependency only checks after a failed iteration,
             # so an unbounded window could evaluate seconds past maxTimeout).
-            if remaining_ms(timer) <= 0:
+            if expired_ms(timer):
                 raise TimeoutError()
             async with asyncio.timeout(remaining_ms(timer) / 1000):
                 # Byparr reads the token so the caller's script does not repeat the lookup.

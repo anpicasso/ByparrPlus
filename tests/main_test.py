@@ -271,6 +271,7 @@ async def test_oneshot_ops_honor_the_callers_deadline():
 
     with (
         patch("src.endpoints.remaining_ms", return_value=0),
+        patch("src.endpoints.expired_ms", return_value=True),
         pytest.raises(HTTPException) as exc,
     ):
         await read_item(

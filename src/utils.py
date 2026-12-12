@@ -55,6 +55,11 @@ def remaining_ms(timer: TimeoutTimer) -> float:
     return max(MIN_WAIT_MS, timer.remaining() * 1000)
 
 
+def expired_ms(timer: TimeoutTimer) -> bool:
+    """Whether the caller's budget is already spent (remaining_ms floors, never 0)."""
+    return timer.remaining() <= 0
+
+
 class BrowserDepClass(NamedTuple):
     page: Page
     context: BrowserContext

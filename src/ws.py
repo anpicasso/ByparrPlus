@@ -154,6 +154,8 @@ def _watch_page(page: Any) -> None:
     from invisible_playwright._pw._impl._js_handle import parse_value
 
     errors = 0
+    clicks = 0
+    logged_solved = False
     while not page.disposed and not _gone(page):
         try:
             frame = getattr(page, "frame", None)
@@ -161,7 +163,21 @@ def _watch_page(page: Any) -> None:
                 _sleep(1.0)
                 continue
             state = parse_value(frame.op_evaluate({"expression": _WIDGET_PROBE}).get("value"))
-            if state and state != "solved" and state != "none":
+            if state == "solved":
+                if clicks and not logged_solved:
+                    logger.info(
+                        "WS autosolve: token landed after our click %d on %s",
+                        clicks, getattr(frame, "url", ""),
+                    )
+                    logged_solved = True
+                elif not clicks and not logged_solved:
+                    logger.info(
+                        "WS autosolve: token landed on its own on %s (no clicks needed)",
+                        getattr(frame, "url", ""),
+                    )
+                    logged_solved = True
+                continue  # stand down: keep the quiet 10s cadence
+            if state and state != "none":
                 x, y, _w, h = (float(v) for v in str(state).split(","))
                 if getattr(page, "pointer", None) is None:  # hand not built yet
                     _sleep(1.0)
@@ -170,10 +186,12 @@ def _watch_page(page: Any) -> None:
                     "WS autosolve: interactive widget on %s; clicking",
                     getattr(frame, "url", ""),
                 )
+                clicks += 1
                 page.op_mouse_click({"x": x + _CHECKBOX_INSET, "y": y + h / 2})
                 _sleep(_CLICK_S)
                 after = parse_value(frame.op_evaluate({"expression": _WIDGET_PROBE}).get("value"))
-                logger.info("WS autosolve: click attempt done, widget now %s", after)
+                logger.info("WS autosolve: click %d done on %s, widget now %s",
+                            clicks, getattr(frame, "url", ""), after)
                 continue  # re-probe right after a click
             errors = 0
         except Exception as exc:  # noqa: BLE001 - the page moved or died

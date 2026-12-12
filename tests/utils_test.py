@@ -457,15 +457,32 @@ async def test_launcher_gets_telemetry_off_prefs():
 
 def test_ws_launch_shares_prefs_and_publishes_endpoint():
     """BROWSER_WS mode launches with the same prefs and publishes the endpoint."""
-    server = SimpleNamespace(ws_endpoint="ws://127.0.0.1:9999/x")
+
+    class FakeRegistry:
+        def __init__(self) -> None:
+            self.registered: list = []
+
+        def register(self, obj: Any) -> None:
+            self.registered.append(obj)
+
+    registry = FakeRegistry()
+    server = SimpleNamespace(
+        ws_endpoint="ws://127.0.0.1:9999/x",
+        _endpoint=SimpleNamespace(server=registry),
+    )
     app = FastAPI()
     with (
         patch("src.ws.launch_server", return_value=server) as launch,
         patch("src.ws.BROWSER_WS_HOST", "127.0.0.1"),
         patch("src.ws.BROWSER_WS_PATH", "byparr"),
         patch("src.ws.PROXY_SERVER", None),
+        patch("src.ws._watch_page", lambda page: None),  # threads: no real watcher
     ):
         assert ws.start_ws_server(app) is server
+        page = SimpleNamespace(TYPE="Page", disposed=False)  # a client created one
+        registry.register(page)
+        page2 = SimpleNamespace(TYPE="BrowserContext", disposed=False)
+        registry.register(page2)
 
     assert app.state.ws_server is server
     kwargs = launch.call_args.kwargs
@@ -474,6 +491,38 @@ def test_ws_launch_shares_prefs_and_publishes_endpoint():
     assert kwargs["timezone"] == ""
     assert kwargs["path"] == "byparr"
     assert ws.start_ws_server(FastAPI()) is None  # disabled without BROWSER_WS_HOST
+
+
+def test_the_watcher_clicks_an_unsolved_widget(monkeypatch: pytest.MonkeyPatch):
+    """The served page's watcher clicks through the widget (humanized, as /v1)."""
+    box = ["10,20,80,60"]  # the widget's box: x, y, width, height
+    clicks: list[dict] = []
+
+    class FakePage:
+        TYPE = "Page"
+        pointer = object()  # the hand is built
+        disposed = False
+
+        def op_mouse_click(self, params: dict) -> None:
+            clicks.append(params)
+            box[0] = "solved"  # the click fills the token
+            self.disposed = True  # and the test page ends
+
+        def _is_gone(self) -> bool:
+            return False
+
+    class FakeFrame:
+        def op_evaluate(self, params: dict) -> dict:
+            return {"value": {"s": box[0]}}  # the wire's tagged string
+
+    page = FakePage()
+    page.frame = FakeFrame()
+    sleeps: list[float] = []
+    monkeypatch.setattr(ws, "_sleep", lambda s: sleeps.append(s))
+
+    ws._watch_page(page)
+
+    assert clicks == [{"x": 35.0, "y": 50.0}]  # box x + 25 inset, y + h / 2
 
 
 @pytest.mark.asyncio

@@ -131,7 +131,7 @@ _WIDGET_PROBE = """
   }
   for (const el of candidates) {
     const r = el.getBoundingClientRect();
-    if (r.width > 40 && r.height > 20 && r.height < 120 && r.width < 700)
+    if (r.width > 40 && r.height > 20 && r.height < 120)
       return r.x + ',' + r.y + ',' + r.width + ',' + r.height;
   }
   return 'none';

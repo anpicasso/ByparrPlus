@@ -27,8 +27,6 @@ class Settings(BaseSettings):
     browser_ws_idle_seconds: int = 1800
     browser_ws_autosolve: bool = True
     browser_idle_poll_seconds: int = 60
-    # upstream #481: opt-in kill switch; fork disables telemetry by default (issue #459)
-    browser_telemetry: bool = False
 
 
 settings = Settings()
@@ -55,4 +53,3 @@ BROWSER_WS_PATH = settings.browser_ws_path
 BROWSER_WS_IDLE_SECONDS = settings.browser_ws_idle_seconds
 BROWSER_WS_AUTOSOLVE = settings.browser_ws_autosolve
 BROWSER_IDLE_POLL_SECONDS = settings.browser_idle_poll_seconds
-BROWSER_TELEMETRY = settings.browser_telemetry

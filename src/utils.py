@@ -17,7 +17,6 @@ from tzlocal import get_localzone_name
 
 from src.consts import (
     BROWSER_LOCALE,
-    BROWSER_TELEMETRY,
     BROWSER_TIMEZONE,
     LOG_LEVEL,
     PROXY_PASSWORD,
@@ -281,7 +280,7 @@ LAUNCH_PREFS = {
             "breakpad.reportURL": "",
 }
 
-async def get_browser(proxy_config: ProxyDep) -> AsyncGenerator[BrowserDepClass]:
+async def get_browser(proxy_config: ProxyDep = None) -> AsyncGenerator[BrowserDepClass]:
     """Get InvisiblePlaywright browser instance."""
     await warm_up()
     timezone = BROWSER_TIMEZONE or ""

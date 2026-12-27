@@ -40,6 +40,7 @@ There is no origin restriction anywhere: `/v1`, `/load` and `request.post` reach
 | `BROWSER_WS_PORT`     | `0`         | Fixed port for the WebSocket endpoint; `0` picks a free one. |
 | `BROWSER_WS_PATH`     | `byparr`    | Fixed URL path for the WebSocket endpoint; empty picks a random one per launch. |
 | `BROWSER_WS_IDLE_SECONDS` | `1800`  | Close the WebSocket browser after this many seconds with no connected client; the next `/ws_endpoint` call relaunches it. |
+| `BROWSER_WS_AUTOSOLVE` | `true` | Give every served page the same patience `/v1` has: a background watcher waits out the page's own verification widget and, when it offers a checkbox, clicks through it with the engine's humanized pointer — no client involvement. Opt out with `false`. |
 | `BROWSER_IDLE_POLL_SECONDS` | `60` | How often the idle watcher samples client counts; sessions shorter than a poll are invisible to it. |
 | `BROWSER_TIMEZONE`   | None      | Override the browser's timezone with an [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) name, e.g. `Europe/Berlin`, `Asia/Shanghai`. When unset, the timezone is derived from the egress IP. |
 

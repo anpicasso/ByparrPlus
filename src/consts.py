@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     browser_ws_port: int = 0
     browser_ws_path: str = "byparr"
     browser_ws_idle_seconds: int = 1800
+    browser_ws_autosolve: bool = True
     browser_idle_poll_seconds: int = 60
 
 
@@ -50,4 +51,5 @@ BROWSER_WS_HOST = settings.browser_ws_host
 BROWSER_WS_PORT = settings.browser_ws_port
 BROWSER_WS_PATH = settings.browser_ws_path
 BROWSER_WS_IDLE_SECONDS = settings.browser_ws_idle_seconds
+BROWSER_WS_AUTOSOLVE = settings.browser_ws_autosolve
 BROWSER_IDLE_POLL_SECONDS = settings.browser_idle_poll_seconds

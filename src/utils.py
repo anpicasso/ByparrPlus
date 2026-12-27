@@ -17,20 +17,13 @@ from tzlocal import get_localzone_name
 
 from src.consts import (
     BROWSER_LOCALE,
+    BROWSER_TELEMETRY,
     BROWSER_TIMEZONE,
     LOG_LEVEL,
     PROXY_PASSWORD,
     PROXY_SERVER,
     PROXY_USERNAME,
 )
-
-solver_logger = logging.getLogger("playwright_captcha")
-solver_logger.handlers.clear()
-if LOG_LEVEL == logging.DEBUG:
-    solver_logger.addHandler(logging.StreamHandler())
-    solver_logger.setLevel(LOG_LEVEL)
-else:
-    solver_logger.handlers.append(logging.NullHandler())
 
 logger = logging.getLogger("uvicorn.error")
 logger.setLevel(LOG_LEVEL)
@@ -280,6 +273,8 @@ LAUNCH_PREFS = {
             "toolkit.telemetry.server": "http://localhost",
             "datareporting.policy.dataSubmissionEnabled": False,
             "datareporting.healthreport.uploadEnabled": False,
+            # upstream #481: without this, Firefox still sends a deletion request on every launch
+            "telemetry.fog.test.localhost_port": -1,
             "browser.ping-centre.telemetry": False,
             "app.shield.optoutstudies.enabled": False,
             "app.normandy.enabled": False,

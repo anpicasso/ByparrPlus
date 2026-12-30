@@ -43,7 +43,7 @@ There is no origin restriction anywhere: `/v1`, `/load` and `request.post` reach
 | `BROWSER_WS_AUTOSOLVE` | `true` | Give every served page the same patience `/v1` has: a background watcher waits out the page's own verification widget and, when it offers a checkbox, clicks through it with the engine's humanized pointer — no client involvement. Opt out with `false`. |
 | `BROWSER_IDLE_POLL_SECONDS` | `60` | How often the idle watcher samples client counts; sessions shorter than a poll are invisible to it. |
 | `BROWSER_TIMEZONE`   | None      | Override the browser's timezone with an [IANA](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) name, e.g. `Europe/Berlin`, `Asia/Shanghai`. When unset, the timezone is derived from the egress IP. |
-| `BROWSER_TELEMETRY`  | `true`    | Set to `false` to stop the browser from sending telemetry to `incoming.telemetry.mozilla.org`. It is on by default because a normal Firefox sends it too. Other Mozilla services, such as settings updates, still get requests. |
+| `MAX_CONCURRENT_BROWSERS` | `0` | How many browsers may run at once. `0` means no limit. Set it, e.g. to `3`, if bursts of requests use too much memory. Further requests then wait for a free browser, and `maxTimeout` starts only when they get one, so they take longer. |
 
 #### Browser language
 
@@ -53,13 +53,13 @@ Valid tags are maintained in the [IANA Language Subtag Registry](https://www.ian
 
 #### Browser timezone
 
-Set `BROWSER_TIMEZONE` to an [IANA timezone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) like `Europe/Berlin` or `Asia/Shanghai` to fix the browser's timezone. An explicit value is used as is, also behind a proxy.
+Set `BROWSER_TIMEZONE` to an [IANA timezone name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones) like `Europe/Berlin` or `Asia/Shanghai` to fix the browser's timezone. An explicit value is used as is, also behind a proxy. invisible-core refuses a zone that no Windows PC shows, such as `Africa/Ceuta`, and its error names the zone to use instead (`Europe/Madrid` there).
 
-When either `BROWSER_TIMEZONE` or `BROWSER_LOCALE` is unset or `auto`, Byparr warms its GeoIP database before accepting requests. Without `PROXY_SERVER`, it also resolves the public IP at startup. If both settings are explicit, Byparr skips these startup lookups and can accept requests without waiting for either service.
+The image ships the GeoIP database. When Byparr starts, before it accepts requests, invisible-core asks GitHub whether a newer database exists and downloads it if there is one. It asks at most once per process and once a day, and if GitHub does not answer it keeps the copy it has. A local install downloads the database on its first start. Without `PROXY_SERVER`, Byparr also measures its public IP once per process at the same time, through `api.ipify.org`, `ipv4.icanhazip.com` or `checkip.amazonaws.com` for IPv4 and `api6.ipify.org` or `ipv6.icanhazip.com` for IPv6. When `BROWSER_TIMEZONE` or `BROWSER_LOCALE` is unset, the database maps that IP to a timezone and language. Byparr keeps both results until it restarts, so restart it if its public IP moves to another country or to get a newer database.
 
 This usually adds a few seconds to start-up, and the port stays closed until it is done. If GitHub is unreachable it can take about a minute, and a stalled download a few minutes. A download that keeps going but crawls is capped by `INVISIBLE_DOWNLOAD_DEADLINE`, in seconds per attempt (default 1800, up to 3 attempts). Because an open port means Byparr is ready, a TCP readiness probe on `PORT` (or an HTTP probe on `/docs`) keeps traffic away from a container that is still starting.
 
-If the lookup or the download fails, Byparr starts anyway and logs a warning. Browsers then get the host timezone (`TZ`, otherwise the system's, otherwise UTC) and `en-US`. Byparr tries the public IP again on the first request at least 10 minutes after the failure. The database is retried sooner, on the first request at least 30 seconds after; each failure in a row doubles that wait, up to 10 minutes.
+If the lookup or the download fails, Byparr starts anyway and logs a warning. Browsers then get the host timezone (`TZ`, otherwise the system's, otherwise UTC), or the zone a Windows PC shows for it (`Etc/GMT` becomes `Etc/UTC`), and `en-US`. Byparr tries the public IP again on the first request at least 10 minutes after the failure. Without a copy of the database, each browser launch tries GitHub again, which adds up to about 25 seconds to every request while GitHub does not answer. Set `STEALTHFOX_GEOIP_MMDB` to the path of a database file to avoid that.
 
 With a proxy (`PROXY_SERVER` or the `X-Proxy-Server` header), Byparr looks up the public IP through the proxy for every request, and all requests share the one database. If the database download failed, proxied requests fail until a retry succeeds, unless `BROWSER_TIMEZONE` is set.
 

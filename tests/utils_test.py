@@ -204,7 +204,8 @@ def test_launches_reuse_one_exit_measurement():
     ):
         # With an explicit timezone and locale, the new core need not consult the DB.
         results = [
-            prepare_session_geo("auto", None, "de-DE") for _ in range(3)
+            prepare_session_geo("Europe/Berlin", None, "de-DE", seed=1)
+            for _ in range(3)
         ]
 
     assert measure.call_count == 1
@@ -602,6 +603,7 @@ async def test_ws_idle_sweeper_leaves_busy_or_private_servers():
     with contextlib.suppress(asyncio.CancelledError):
         await task2
 
+@pytest.mark.asyncio
 async def test_browser_concurrency_is_capped():
     """Concurrent get_browser calls never use more browsers than there are slots."""
     active = 0
